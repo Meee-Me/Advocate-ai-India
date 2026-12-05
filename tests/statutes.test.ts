@@ -8,10 +8,15 @@ import { parseProvisions } from '../scripts/build-statute.mjs';
 const sample: StatuteEntry[] = [{ name: 'Sample Rent Act', year: 2001, aliases: ['SR Act'], unit: 'section', provisions: { '5': 'Notice to quit', '5A': 'Exceptions' } }];
 
 describe('statute index', () => {
-  it('ships empty, so the guard behaves as before until official text is added', () => {
-    expect(statuteCount()).toBe(0);
-    const r = guard('Section 138 of the Negotiable Instruments Act, 1881 applies.', []);
-    expect(r.flags.find((f) => f.kind === 'provision')?.verdict).toBeUndefined();
+  it('holds the central Acts read from India Code, and flags what the Act does not have', () => {
+    expect(statuteCount()).toBe(5);
+    const f = (t: string) => guard(t, []).flags.find((x) => x.kind === 'provision')!;
+    const ok = f('A cheque bounce is covered by Section 138 of the Negotiable Instruments Act, 1881.');
+    expect(ok.verdict).toBe('exists');
+    expect(ok.note).toContain('Dishonour of cheque for insufficiency, etc., of funds in the account.');
+    expect(f('Interim compensation is under Section 143A of the NI Act.').verdict).toBe('exists');
+    expect(f('See Section 999 of the Bharatiya Nyaya Sanhita, 2023.').verdict).toBe('not_found');
+    expect(f('See Section 482 of the Code of Criminal Procedure, 1973.').verdict).toBeUndefined(); // an Act that is not loaded: no opinion
   });
   it('finds an Act by name, year or alias, and says whether each section exists', () => {
     for (const a of ['Sample Rent Act, 2001', 'the Sample Rent Act', 'SR Act']) expect(checkProvisions(['5'], 'section', a, sample)?.results[0].heading).toBe('Notice to quit');

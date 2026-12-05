@@ -1,17 +1,19 @@
 import data from './statute-data/index.json';
 
-/** One Act's provisions, built from official text by scripts/build-statute.mjs. Empty until official text is supplied. */
+/** One Act's provisions, built from official text by scripts/build-statute.mjs. Built from India Code by scripts/fetch-india-code.py. */
 export interface StatuteEntry {
   name: string; // "Negotiable Instruments Act"
   year: number;
   aliases: string[]; // "NI Act", "N.I. Act"
   unit: 'section' | 'article';
   provisions: Record<string, string>; // "138" -> official heading
+  source?: string; // where the text came from
+  retrievedOn?: string; // when it was read, YYYY-MM-DD
 }
 export type Verdict = { act: string; results: { number: string; heading: string | null }[] } | null;
 
 const norm = (s: string) => s.toLowerCase().replace(/[‘’]/g, "'").replace(/\b(the|of)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
-const REGISTRY = data as StatuteEntry[];
+const REGISTRY = data as unknown as StatuteEntry[];
 
 export const statuteCount = (index: StatuteEntry[] = REGISTRY) => index.length;
 
