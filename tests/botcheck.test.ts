@@ -2,6 +2,9 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as raw from '@/lib/auth/routes';
 import { open } from '@/lib/http';
 import * as health from '@/app/api/health/route';
+import { eq } from 'drizzle-orm';
+import { getDb } from '@/lib/db';
+import { advocates } from '@/lib/db/schema';
 import { fakeUsers } from './fake-supabase';
 import { call, setup } from './harness';
 
@@ -42,6 +45,19 @@ describe('human check on sign-up (Cloudflare Turnstile)', () => {
       const [url, init] = (fetch as unknown as { mock: { calls: [string, { body: URLSearchParams }][] } }).mock.calls[0];
       expect(url).toBe('https://challenges.cloudflare.com/turnstile/v0/siteverify');
       expect(init.body.get('response')).toBe('good-token');
+    });
+    it('approves a person who passed the check, but leaves an account made with no check waiting', async () => {
+      const waiting = async (u: string) => {
+        const id = [...fakeUsers.values()].find((x) => x.username === u)!.id;
+        return (await (await getDb()).select({ at: advocates.approvedAt }).from(advocates).where(eq(advocates.id, id)))[0].at === null;
+      };
+      on();
+      cloudflare(() => Response.json({ success: true }));
+      await go('@auto.in', 'good-token');
+      expect(await waiting('@auto.in')).toBe(false);
+      vi.unstubAllGlobals(); delete process.env.TURNSTILE_SITE_KEY; delete process.env.TURNSTILE_SECRET_KEY;
+      await go('@no.keys');
+      expect(await waiting('@no.keys')).toBe(true);
     });
     it('refuses sign-up if Cloudflare cannot be reached, rather than letting bots in', async () => {
       on();
