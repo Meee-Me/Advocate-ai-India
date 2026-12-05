@@ -87,14 +87,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <nav aria-label="Main" className="space-y-4">
       {GROUPS.map((g) => ({ ...g, items: g.items.filter((n) => !(me.data?.office && n.href === '/billing')) })).map((g) => (
         <div key={g.title}>
-          <p className="mb-1 px-3 text-xs font-medium text-white/55">{g.title}</p>
+          <p className="mb-1 px-3 text-xs font-medium text-muted">{g.title}</p>
           <div className="flex flex-col gap-0.5">
             {g.items.map((n) => {
               const active = isActive(n.href);
               return (
                 <Link key={n.href} href={n.href} onClick={() => setOpen(false)} aria-current={active ? 'page' : undefined}
-                  className={clsx('flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm transition', active ? 'bg-white/15 font-semibold text-white shadow-sm' : 'text-white/75 hover:bg-white/10 hover:text-white')}>
-                  <Icon name={n.icon} className={clsx('size-5 shrink-0', active ? 'text-brass-soft' : '')} />{n.label}
+                  className={clsx('flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm transition', active ? 'bg-navy/10 font-semibold text-navy' : 'text-ink/75 hover:bg-ink/5 hover:text-ink')}>
+                  <Icon name={n.icon} className={clsx('size-5 shrink-0', active ? 'text-navy' : '')} />{n.label}
                 </Link>
               );
             })}
@@ -120,8 +120,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
-      <aside className="no-print hidden bg-navy p-4 md:sticky md:top-0 md:block md:h-dvh md:overflow-y-auto">
-        <Link href="/dashboard" className="mb-6 block px-2 font-serif text-xl font-bold text-white">⚖ Advocate AI <span className="text-brass">India</span></Link>
+      <aside className="no-print hidden border-r border-line bg-card p-4 md:sticky md:top-0 md:block md:h-dvh md:overflow-y-auto">
+        <Link href="/dashboard" className="mb-6 block whitespace-nowrap px-2 text-lg font-bold text-ink">⚖ Advocate AI <span className="text-brass">India</span></Link>
         {nav}
       </aside>
 
@@ -165,9 +165,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {open && (
           <div className="fixed inset-0 z-50 md:hidden" onClick={() => setOpen(false)}>
             <div className="absolute inset-0 bg-ink/50" />
-            <div className="absolute inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto bg-navy p-4" onClick={(e) => e.stopPropagation()}>
-              <div className="mb-4 flex items-center justify-between"><span className="font-serif text-lg font-bold text-white">⚖ Advocate AI</span>
-                <button className="p-2 text-white" aria-label="Close menu" onClick={() => setOpen(false)}>✕</button></div>
+            <div className="absolute inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto bg-card p-4" onClick={(e) => e.stopPropagation()}>
+              <div className="mb-4 flex items-center justify-between"><span className="text-lg font-bold text-ink">⚖ Advocate AI</span>
+                <button className="p-2 text-ink" aria-label="Close menu" onClick={() => setOpen(false)}>✕</button></div>
               {nav}
             </div>
           </div>
