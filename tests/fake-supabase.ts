@@ -1,7 +1,7 @@
 import { parseCookies } from '@/lib/cookies';
 
 /** In-memory stand-in for Supabase Auth, so tests never touch the network. The session cookie value is just the user id. */
-export interface FakeUser { id: string; email: string; password: string; name: string; confirmed: boolean }
+export interface FakeUser { id: string; email: string; password: string; name: string; confirmed: boolean; username?: string }
 export const fakeUsers = new Map<string, FakeUser>();
 export const fakeCodes = new Map<string, string>(); // one-use code -> user id
 
@@ -16,7 +16,7 @@ export function fakeAuthFor(
   const out: string[] = [];
   const name = real.authCookieName();
   const start = (u: FakeUser) => { out.push(real.setCookieLine(name, u.id)); };
-  const toUser = (u: FakeUser) => ({ id: u.id, email: u.email, user_metadata: { full_name: u.name } });
+  const toUser = (u: FakeUser) => ({ id: u.id, email: u.email, user_metadata: { full_name: u.name, username: u.username } });
   const auth = {
     async getUser() {
       const u = [...fakeUsers.values()].find((x) => x.id === jar[name]);
@@ -29,9 +29,9 @@ export function fakeAuthFor(
       start(u);
       return { data: { user: toUser(u) }, error: null };
     },
-    async signUp({ email, password, options }: { email: string; password: string; options?: { data?: { full_name?: string } } }) {
+    async signUp({ email, password, options }: { email: string; password: string; options?: { data?: { full_name?: string; username?: string } } }) {
       if (fakeUsers.has(email)) return { data: { user: null, session: null }, error: err(422, 'user_already_exists') };
-      const u: FakeUser = { id: crypto.randomUUID(), email, password, name: options?.data?.full_name ?? '', confirmed: true };
+      const u: FakeUser = { id: crypto.randomUUID(), email, password, name: options?.data?.full_name ?? '', confirmed: true, username: options?.data?.username };
       fakeUsers.set(email, u);
       start(u); // "Confirm email" is off in Supabase, so sign-up signs the person in
       return { data: { user: toUser(u), session: {} }, error: null };

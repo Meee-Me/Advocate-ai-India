@@ -179,10 +179,6 @@ try {
   // 2. Create an account with a username: the warning must be ticked, then the person is signed in at once.
   await page.goto(`${APP}/register`);
   check(await page.getByText('without extra encryption by the app').isVisible(), 'sign-up shows the storage notice');
-  await page.fill('input[name=fullName]', 'Meera Nair');
-  await page.fill('input[name=barCouncil]', 'Bar Council of Kerala');
-  await page.fill('input[name=enrolmentNumber]', 'K/1234/2015');
-  await page.fill('input[name=enrolmentYear]', '2015');
   await page.fill('input[name=username]', '@Meera.Nair');
   await page.fill('input[name=password]', 'hunter22hunter');
   await page.fill('input[name=confirmPassword]', 'hunter22hunter');
@@ -210,8 +206,8 @@ try {
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.waitForURL(`${APP}/cases`, { timeout: 60000 });
   check(true, 'signed in, and landed on the page originally requested (/cases)');
-  await page.waitForSelector('text=Meera Nair');
-  check(true, 'advocate name from sign-up shown');
+  await page.waitForSelector('text=meera.nair'); // with no full name asked at sign-up, the account is named after the username
+  check(true, 'the account name (from the username) is shown');
   const cookies = await ctx.cookies(APP);
   const sess = cookies.find((c) => c.name === 'advocate-auth' || c.name.startsWith('advocate-auth.'));
   check(sess?.httpOnly === true && sess.sameSite === 'Lax', 'session cookie is httpOnly + SameSite=Lax');

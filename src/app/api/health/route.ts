@@ -1,5 +1,5 @@
 import { open } from '@/lib/http';
-import { aiConfig, approvalRequired, isAuthConfigured } from '@/lib/config';
+import { aiConfig, approvalRequired, isAuthConfigured, turnstile } from '@/lib/config';
 
 
 function aiHealth() {
@@ -21,6 +21,7 @@ function aiHealth() {
 export const GET = open(async () => ({
   ok: true,
   auth: isAuthConfigured(),
+  botCheckSiteKey: turnstile()?.siteKey ?? null, // public by design: the sign-up page needs it to show the human check
   approval: approvalRequired(), // false only for automated tests
   database: Boolean(process.env.DATABASE_URL) || process.env.DATABASE_DRIVER === 'pglite',
   // Which AI vendor is selected and whether its key is present. "configured" means a key is set, NOT that it works:

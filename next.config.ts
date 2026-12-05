@@ -6,12 +6,13 @@ const isDev = process.env.NODE_ENV !== 'production';
 // everything else (frames, objects, third-party scripts) is blocked.
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
+  `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com${isDev ? " 'unsafe-eval'" : ''}`,
+  'frame-src https://challenges.cloudflare.com', // the human check on sign-up
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
   // Browser uploads PDFs straight to Supabase Storage with a signed URL.
-  "connect-src 'self' https://*.supabase.co" + (isDev ? ' ws: http://localhost:*' : ''),
+  "connect-src 'self' https://*.supabase.co https://challenges.cloudflare.com" + (isDev ? ' ws: http://localhost:*' : ''),
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",

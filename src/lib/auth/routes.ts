@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { appUrl, approvalRequired } from '@/lib/config';
+import { appUrl, approvalRequired, turnstile } from '@/lib/config';
 import { getDb } from '@/lib/db';
-import { ensureAdvocate, getAdvocate, recordEnrolment, touchLastLogin } from '@/lib/db/repos/advocates';
+import { ensureAdvocate, getAdvocate, touchLastLogin } from '@/lib/db/repos/advocates';
 import { officeOf } from '@/lib/db/repos/office';
 import { HttpError, json, readBody } from '@/lib/http';
 import { assertSameOrigin, requireSession } from './guard';
@@ -48,22 +48,40 @@ export async function login(req: Request): Promise<Response> {
   return withAuthCookies(json({ ok: true, next: safeNext(b.next) }), auth, [rememberCookieLine(b.remember)]);
 }
 
+/** The human check on sign-up: nothing is created unless Cloudflare says the token is real. Skipped when no keys are set. */
+async function requireHuman(req: Request, token: string | undefined) {
+  const t = turnstile();
+  if (!t) return;
+  if (!token) throw new HttpError(400, 'Please complete the human check.', 'bot_check');
+  const body = new URLSearchParams({ secret: t.secret, response: token });
+  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim();
+  if (ip) body.set('remoteip', ip);
+  let ok = false;
+  try {
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body, signal: AbortSignal.timeout(8000) });
+    ok = ((await res.json()) as { success?: boolean }).success === true;
+  } catch {
+    throw new HttpError(503, 'The human check could not be run. Please try again in a moment.', 'bot_check_unavailable'); // fail closed
+  }
+  if (!ok) throw new HttpError(400, 'The human check did not pass. Please try again.', 'bot_check');
+}
+
 /** POST /api/auth/register. Needs "Confirm email" switched off in Supabase: the person is signed in straight away. */
 export async function register(req: Request): Promise<Response> {
   assertSameOrigin(req);
   const b = await readBody(req, registerSchema, SMALL);
+  await requireHuman(req, b.botToken);
   const auth = authFor(req, { remember: false });
   const { data, error } = await auth.supabase.auth.signUp({
     email: usernameToEmail(b.username),
     password: b.password,
-    options: { data: { full_name: b.fullName, username: b.username }, emailRedirectTo: `${appUrl()}/api/auth/confirm?next=/dashboard` },
+    options: { data: { username: b.username }, emailRedirectTo: `${appUrl()}/api/auth/confirm?next=/dashboard` },
   });
   if (error) throw failure(error);
   // A session exists only if the project has "Confirm email" switched off.
   if (data.session && data.user) {
     const db = await getDb();
     await ensureAdvocate(db, toAuthUser(data.user));
-    await recordEnrolment(db, data.user.id, { barCouncil: b.barCouncil, enrolmentNumber: b.enrolmentNumber, enrolmentYear: b.enrolmentYear });
     return withAuthCookies(json({ ok: true, signedIn: true, next: '/dashboard' }), auth, [rememberCookieLine(false)]);
   }
   throw new HttpError(503, 'Sign-up is not set up correctly yet. Please contact the administrator.', 'signup_misconfigured');

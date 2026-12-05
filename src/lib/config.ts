@@ -111,6 +111,9 @@ export function storageConfig() {
 
 const REAL_AI = ['sambanova', 'ollama', 'openrouter', 'unorouter', 'groq', 'gemini', 'sarvam', 'anthropic'];
 
+/** Cloudflare Turnstile human check on sign-up. Both keys must be set; otherwise there is no check. The site key is public, the secret key never leaves the server. */
+export const turnstile = () => (env('TURNSTILE_SITE_KEY') && env('TURNSTILE_SECRET_KEY') ? { siteKey: env('TURNSTILE_SITE_KEY'), secret: env('TURNSTILE_SECRET_KEY') } : null);
+
 /** New accounts need the administrator's approval. Only switch off (REQUIRE_APPROVAL=off) for automated tests. */
 export const approvalRequired = () => env('REQUIRE_APPROVAL') !== 'off';
 
