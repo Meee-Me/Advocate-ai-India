@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import { audit, shortHash } from '@/lib/audit';
+import { assertNotLocked, clearFailures, noteFailure } from './lockout';
 import { z } from 'zod';
 import { appUrl, approvalRequired, turnstile } from '@/lib/config';
 import { getDb } from '@/lib/db';
@@ -38,13 +40,20 @@ const withNext = <T extends z.ZodRawShape>(s: z.ZodObject<T>) => s.extend({ next
 export async function login(req: Request): Promise<Response> {
   assertSameOrigin(req);
   const b = await readBody(req, withNext(loginSchema), SMALL);
+  assertNotLocked(req);
   const auth = authFor(req, { remember: b.remember });
   const { data, error } = await auth.supabase.auth.signInWithPassword({ email: usernameToEmail(b.username), password: b.password });
-  if (error || !data.user) throw failure(error);
   const db = await getDb();
+  if (error || !data.user) {
+    noteFailure(req);
+    await audit(db, { action: 'sign_in_failed', detail: shortHash(b.username), req });
+    throw failure(error);
+  }
+  clearFailures(req);
   const user = toAuthUser(data.user);
   await ensureAdvocate(db, user);
   await touchLastLogin(db, user.id);
+  await audit(db, { actorId: user.id, action: 'sign_in', req });
   return withAuthCookies(json({ ok: true, next: safeNext(b.next) }), auth, [rememberCookieLine(b.remember)]);
 }
 
@@ -82,6 +91,7 @@ export async function register(req: Request): Promise<Response> {
   if (data.session && data.user) {
     const db = await getDb();
     await ensureAdvocate(db, toAuthUser(data.user));
+    await audit(db, { actorId: data.user.id, action: 'sign_up', req });
     return withAuthCookies(json({ ok: true, signedIn: true, next: '/dashboard' }), auth, [rememberCookieLine(false)]);
   }
   throw new HttpError(503, 'Sign-up is not set up correctly yet. Please contact the administrator.', 'signup_misconfigured');
@@ -111,9 +121,10 @@ export async function reset(req: Request): Promise<Response> {
   assertSameOrigin(req);
   const b = await readBody(req, resetSchema, SMALL);
   const auth = authFor(req);
-  await requireSession(req, auth);
+  const who = await requireSession(req, auth);
   const { error } = await auth.supabase.auth.updateUser({ password: b.password });
   if (error) throw failure(error);
+  await audit(await getDb(), { actorId: who.user.id, action: 'password_changed', req });
   return withAuthCookies(json({ ok: true }), auth);
 }
 
