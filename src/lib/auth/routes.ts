@@ -4,7 +4,7 @@ import { assertNotLocked, clearFailures, noteFailure } from './lockout';
 import { z } from 'zod';
 import { appUrl, approvalRequired, turnstile } from '@/lib/config';
 import { getDb } from '@/lib/db';
-import { ensureAdvocate, getAdvocate, touchLastLogin } from '@/lib/db/repos/advocates';
+import { approveNow, ensureAdvocate, getAdvocate, touchLastLogin } from '@/lib/db/repos/advocates';
 import { officeOf } from '@/lib/db/repos/office';
 import { HttpError, json, readBody } from '@/lib/http';
 import { assertSameOrigin, requireSession } from './guard';
@@ -91,6 +91,7 @@ export async function register(req: Request): Promise<Response> {
   if (data.session && data.user) {
     const db = await getDb();
     await ensureAdvocate(db, toAuthUser(data.user));
+    if (turnstile()) await approveNow(db, data.user.id); // passed the human check above; with no keys set, the administrator approves by hand
     await audit(db, { actorId: data.user.id, action: 'sign_up', req });
     return withAuthCookies(json({ ok: true, signedIn: true, next: '/dashboard' }), auth, [rememberCookieLine(false)]);
   }

@@ -36,6 +36,11 @@ export async function isApproved(db: Db, id: string): Promise<boolean> {
   return true;
 }
 
+/** Approves an account at once. Used only when a person has just passed the human check on sign-up. */
+export async function approveNow(db: Db, id: string): Promise<void> {
+  await db.update(advocates).set({ approvedAt: new Date() }).where(eq(advocates.id, id));
+}
+
 export async function touchLastLogin(db: Db, id: string): Promise<void> {
   await db.update(advocates).set({ lastLoginAt: new Date() }).where(eq(advocates.id, id));
 }
