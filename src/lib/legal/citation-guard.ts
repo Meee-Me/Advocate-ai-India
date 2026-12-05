@@ -1,4 +1,5 @@
 import { isKnownAct } from './known-acts';
+import { checkProvisions } from './statutes';
 
 /**
  * Deterministic check on model output. A language model cannot verify that a case
@@ -9,7 +10,7 @@ import { isKnownAct } from './known-acts';
  * misremembered authority is never presented as if it were checked.
  */
 export type FlagKind = 'citation' | 'case_name' | 'act' | 'provision';
-export interface Flag { kind: FlagKind; text: string; note: string }
+export interface Flag { kind: FlagKind; text: string; note: string; /** Set when the Act's official text is held: the provision exists ('exists') or the Act has none such ('not_found'). */ verdict?: 'exists' | 'not_found' }
 
 const NOTE = {
   citation: 'Citation not found in your documents or messages. Do not rely on it until you have checked it on an official or licensed law report (Supreme Court of India, eCourts, Indian Kanoon, SCC Online, Manupatra).',
@@ -103,7 +104,16 @@ export function findAuthorities(output: string, sources: string[]): Hit[] {
       : nums.every((n) => new RegExp(`\\b${/^art/i.test(word) ? '(?:articles?|arts?)' : '(?:sections?|secs?|s|u s)'}\\s+(?:[0-9a-z]+\\s+(?:and|to)\\s+)*${n.toLowerCase()}\\b`).test(corpus));
     if (sourced) continue;
     const act = ACT_AFTER.exec(output.slice(end, end + 110))?.[1];
-    hits.push({ start, end, flag: { kind: 'provision', text: act ? `${m[0].trim()}, ${act.trim()}` : m[0].trim(), note: NOTE.provision } });
+    const flag: Flag = { kind: 'provision', text: act ? `${m[0].trim()}, ${act.trim()}` : m[0].trim(), note: NOTE.provision };
+    const v = /^order/i.test(word) ? null : checkProvisions(nums, /^art/i.test(word) ? 'article' : 'section', act?.trim());
+    if (v) {
+      const missing = v.results.filter((r) => !r.heading);
+      flag.verdict = missing.length ? 'not_found' : 'exists';
+      flag.note = missing.length
+        ? `The official text of the ${v.act} that this tool holds has no ${missing.map((r) => r.number).join(', ')}. The number is probably wrong, or it belongs to another Act. Check it on India Code (indiacode.nic.in).`
+        : `Found in the ${v.act}: ${v.results.map((r) => `${r.number}, "${r.heading}"`).join('; ')}. That only shows the provision exists. Read it to check it says what the AI claims.`;
+    }
+    hits.push({ start, end, flag });
   }
   return hits.sort((a, b) => a.start - b.start);
 }
