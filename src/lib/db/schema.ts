@@ -20,6 +20,9 @@ export const advocates = pgTable('advocates', {
   displayName: text('display_name').notNull(),
   enrolmentNumber: text('enrolment_number'),
   barCouncil: text('bar_council'),
+  enrolmentYear: integer('enrolment_year'),
+  // Null until the administrator has checked the enrolment details; until then the app is locked.
+  approvedAt: timestamp('approved_at', { withTimezone: true, mode: 'date' }),
   phone: text('phone'),
   city: text('city'),
   state: text('state'),

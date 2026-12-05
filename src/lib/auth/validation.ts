@@ -38,6 +38,10 @@ export const registerSchema = z.object({
   username,
   password: newPassword,
   confirmPassword: z.string({ error: 'Confirm your password.' }),
+  // Checked by the administrator against the Bar Council's records before the account can be used.
+  barCouncil: z.string({ error: 'Enter your State Bar Council.' }).trim().min(4, 'Enter your State Bar Council, for example Bar Council of Kerala.').max(120, 'That name is too long.'),
+  enrolmentNumber: z.string({ error: 'Enter your enrolment number.' }).trim().regex(/^[A-Za-z0-9][A-Za-z0-9 ./-]{1,38}[A-Za-z0-9]$/, 'Enter your Bar Council enrolment number, for example K/1234/2015.'),
+  enrolmentYear: z.coerce.number({ error: 'Enter the year you enrolled.' }).int('Enter the year you enrolled.').min(1950, 'Enter the year you enrolled.').max(new Date().getFullYear(), 'Enter the year you enrolled.'),
   // The sign-in warning shown at sign-up must be ticked; the server checks it too, not only the form.
   acknowledged: z.literal(true, { error: 'Please tick the box to confirm you understand.' }),
 }).superRefine(sameAs);

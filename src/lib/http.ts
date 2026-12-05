@@ -1,8 +1,8 @@
 import { ZodError, type ZodType } from 'zod';
-import { ConfigError } from '@/lib/config';
+import { approvalRequired, ConfigError } from '@/lib/config';
 import { getDb, type Db } from '@/lib/db';
 import { requireSession, assertSameOrigin, type AuthedSession } from '@/lib/auth/guard';
-import { ensureAdvocate } from '@/lib/db/repos/advocates';
+import { ensureAdvocate, isApproved } from '@/lib/db/repos/advocates';
 import { officeOf } from '@/lib/db/repos/office';
 import { AiError } from '@/lib/ai/errors';
 import { HttpError } from '@/lib/http-errors';
@@ -74,6 +74,8 @@ export function api<P extends Record<string, string> = Record<string, never>>(
       const db = await getDb();
       // The advocate row's id is the Supabase user id; create it on a person's first request.
       await ensureAdvocate(db, auth.user);
+      // A new account is locked until the administrator has checked its Bar Council enrolment.
+      if (approvalRequired() && !(await isApproved(db, auth.user.id))) throw new HttpError(403, 'Your account is waiting for approval.', 'pending_approval');
       // A junior works inside the senior's practice: every query below is scoped to the senior's id.
       const office = await officeOf(db, auth.user.id);
       if (office && opts.senior) throw new HttpError(403, 'Only the senior advocate can do this.', 'forbidden');

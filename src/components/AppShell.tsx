@@ -56,7 +56,7 @@ const BOTTOM = [
 ];
 
 interface Notifs { items: { id: string; title: string; body: string | null; readAt: string | null; createdAt: string }[]; unread: number }
-interface Me { advocate: { displayName: string; email: string | null }; office: { role: 'junior'; ownerName: string } | null }
+interface Me { pending?: boolean; advocate: { displayName: string; email: string | null }; office: { role: 'junior'; ownerName: string } | null }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
@@ -103,6 +103,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       ))}
     </nav>
   );
+  if (me.data?.pending) {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-5 py-10">
+        <p className="font-serif text-2xl font-bold">⚖ Advocate AI <span className="text-brass">India</span></p>
+        <h1 className="mt-6 font-serif text-3xl font-bold text-navy">Your account is waiting for approval</h1>
+        <p className="mt-3 text-muted">The administrator checks your Bar Council enrolment details before you can use the app. This is done by hand, so it can take a while. Come back and check again later; you do not need to sign up again.</p>
+        <div className="mt-6 flex gap-3">
+          <Button type="button" onClick={() => me.mutate()}>Check again</Button>
+          <Button type="button" variant="secondary" onClick={signOut}>Sign out</Button>
+        </div>
+      </main>
+    );
+  }
   const initial = (me.data?.advocate.displayName ?? '?').trim().charAt(0).toUpperCase();
 
   return (

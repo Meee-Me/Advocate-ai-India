@@ -126,7 +126,7 @@ try {
 
   await start('npx', ['next', 'dev', '-p', '3000'], {
     env: { ...process.env, NODE_ENV: 'development', APP_URL: APP, SUPABASE_URL: AUTH, SUPABASE_ANON_KEY: 'anon-e2e-key',
-      DATABASE_DRIVER: 'pglite', PGLITE_DIR: path.join(tmp, 'db'), AI_PROVIDER: 'mock', STORAGE_DRIVER: 'local', LOCAL_STORAGE_DIR: path.join(tmp, 'files'), CRON_SECRET: 'cron-secret-0123456789' } }, /Ready in/);
+      DATABASE_DRIVER: 'pglite', REQUIRE_APPROVAL: 'off', PGLITE_DIR: path.join(tmp, 'db'), AI_PROVIDER: 'mock', STORAGE_DRIVER: 'local', LOCAL_STORAGE_DIR: path.join(tmp, 'files'), CRON_SECRET: 'cron-secret-0123456789' } }, /Ready in/);
   log('Advocate AI India (next dev) is up');
 
   const browser = await chromium.launch();
@@ -180,6 +180,9 @@ try {
   await page.goto(`${APP}/register`);
   check(await page.getByText('without extra encryption by the app').isVisible(), 'sign-up shows the storage notice');
   await page.fill('input[name=fullName]', 'Meera Nair');
+  await page.fill('input[name=barCouncil]', 'Bar Council of Kerala');
+  await page.fill('input[name=enrolmentNumber]', 'K/1234/2015');
+  await page.fill('input[name=enrolmentYear]', '2015');
   await page.fill('input[name=username]', '@Meera.Nair');
   await page.fill('input[name=password]', 'hunter22hunter');
   await page.fill('input[name=confirmPassword]', 'hunter22hunter');

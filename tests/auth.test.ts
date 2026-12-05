@@ -19,8 +19,8 @@ describe('own sign-in (Supabase Auth)', () => {
     expect(passwordProblems('short1')).toHaveLength(1);
     expect(passwordProblems('onlyletterslong')).toEqual(['at least one number']);
     expect(passwordProblems('correct-horse-9')).toEqual([]);
-    expect(registerSchema.safeParse({ fullName: 'A B', username: '@ab.in.x', password: 'correct-horse-9', confirmPassword: 'different-9999', acknowledged: true }).success).toBe(false);
-    const ok = { fullName: 'A B', username: '@ab.in.x', password: 'correct-horse-9', confirmPassword: 'correct-horse-9' };
+    expect(registerSchema.safeParse({ fullName: 'A B', username: '@ab.in.x', password: 'correct-horse-9', confirmPassword: 'different-9999', barCouncil: 'Bar Council of Kerala', enrolmentNumber: 'K/1234/2015', enrolmentYear: 2015, acknowledged: true }).success).toBe(false);
+    const ok = { fullName: 'A B', username: '@ab.in.x', password: 'correct-horse-9', confirmPassword: 'correct-horse-9', barCouncil: 'Bar Council of Kerala', enrolmentNumber: 'K/1234/2015', enrolmentYear: 2015 };
     expect(registerSchema.safeParse({ ...ok, acknowledged: true }).success).toBe(true);
     expect(registerSchema.safeParse(ok).success).toBe(false); // the warning must be acknowledged
     expect(registerSchema.safeParse({ ...ok, acknowledged: false }).success).toBe(false);
@@ -32,7 +32,7 @@ describe('own sign-in (Supabase Auth)', () => {
   });
 
   it('sign-up signs the person in at once; a taken username is refused clearly', async () => {
-    const body = { fullName: 'Asha Menon', username: '@Asha.Menon', password: 'correct-horse-9', confirmPassword: 'correct-horse-9', acknowledged: true };
+    const body = { fullName: 'Asha Menon', username: '@Asha.Menon', password: 'correct-horse-9', confirmPassword: 'correct-horse-9', barCouncil: 'Bar Council of Kerala', enrolmentNumber: 'K/1234/2015', enrolmentYear: 2015, acknowledged: true };
     const a = await post(routes.register, '/api/auth/register', body);
     expect(a.status).toBe(200);
     expect(a.data).toEqual({ ok: true, signedIn: true, next: '/dashboard' });
