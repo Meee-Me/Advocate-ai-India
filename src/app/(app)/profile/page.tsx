@@ -74,6 +74,11 @@ export default function Profile() {
         <Button>Save profile</Button>
       </form>
       <AiConnection />
+      <Card className="mt-6 max-w-3xl space-y-3">
+        <h2 className="text-lg font-bold">Backup</h2>
+        <p className="text-sm text-muted">Download all your clients, cases, notes, hearings, drafts and fees as one file. Uploaded files are not inside it, only their names and text. Keep it somewhere private.</p>
+        <a href="/api/export" download className="inline-block"><Button type="button" variant="secondary">Download my data</Button></a>
+      </Card>
     </>
   );
 }
