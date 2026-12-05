@@ -235,3 +235,13 @@ export const officeInvites = pgTable('office_invites', {
   usedBy: uuid('used_by').references(() => advocates.id, { onDelete: 'set null' }),
   createdAt: created(),
 });
+
+export const auditLog = pgTable('audit_log', {
+  id: id(),
+  at: timestamp('at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  actorId: uuid('actor_id'),
+  advocateId: uuid('advocate_id'),
+  action: text('action').notNull(),
+  detail: text('detail'),
+  ip: text('ip'),
+});

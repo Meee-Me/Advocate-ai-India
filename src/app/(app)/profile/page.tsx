@@ -9,6 +9,46 @@ const list = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);
 
 interface AiTest { ok: boolean; provider: string; model: string; latencyMs: number; reply: string; real: boolean }
 
+const ACTIONS: Record<string, string> = { sign_in: 'Signed in', sign_up: 'Account created', password_changed: 'Password changed', data_export: 'Data downloaded' };
+function RecentActivity() {
+  const { data } = useApi<{ activity: { at: string; action: string; ip: string | null }[] }>('/api/account/activity');
+  return (
+    <Card className="mt-6 max-w-3xl space-y-3">
+      <h2 className="text-lg font-bold">Recent activity</h2>
+      <p className="text-sm text-muted">Your latest sign-ins and downloads. If you see one you do not recognise, change your password at once and tell the administrator.</p>
+      {!data ? <Spinner /> : !data.activity.length ? <p className="text-sm text-muted">Nothing recorded yet.</p> : (
+        <ul className="divide-y divide-line text-sm">
+          {data.activity.map((a, i) => <li key={i} className="flex flex-wrap justify-between gap-x-4 py-2"><span>{ACTIONS[a.action] ?? a.action}</span><span className="text-muted">{new Date(a.at).toLocaleString('en-IN')}{a.ip ? ` · ${a.ip}` : ''}</span></li>)}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+function DeleteAccount() {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    if (!window.confirm('This permanently erases your account, clients, cases, documents and everything else. It cannot be undone. Continue?')) return;
+    setBusy(true); setErr(null);
+    try { await api('/api/account/delete', { body: { password: String(f.get('password') ?? ''), confirm: String(f.get('confirm') ?? '') } }); window.location.assign('/login'); } catch (x) { setErr(errorText(x)); setBusy(false); }
+  };
+  return (
+    <Card className="mt-6 max-w-3xl space-y-3 border-danger/40">
+      <h2 className="text-lg font-bold text-danger">Delete my account</h2>
+      <p className="text-sm text-muted">Erases your account and all your data, including uploaded files. It cannot be undone, and a lost password cannot be recovered afterwards. Download your data first. A record that an account was deleted is kept, without any of your data.</p>
+      <form onSubmit={submit} className="space-y-3" noValidate>
+        <Field label="Your password"><Input name="password" type="password" autoComplete="current-password" /></Field>
+        <Field label="Type DELETE to confirm"><Input name="confirm" autoComplete="off" autoCapitalize="characters" spellCheck={false} /></Field>
+        {err && <Alert tone="danger">{err}</Alert>}
+        <Button type="submit" variant="secondary" disabled={busy}>{busy ? 'Deleting…' : 'Delete my account and data'}</Button>
+      </form>
+    </Card>
+  );
+}
+
 function AiConnection() {
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<AiTest | null>(null);
@@ -79,6 +119,8 @@ export default function Profile() {
         <p className="text-sm text-muted">Download all your clients, cases, notes, hearings, drafts and fees as one file. Uploaded files are not inside it, only their names and text. Keep it somewhere private.</p>
         <a href="/api/export" download className="inline-block"><Button type="button" variant="secondary">Download my data</Button></a>
       </Card>
+      <RecentActivity />
+      <DeleteAccount />
     </>
   );
 }

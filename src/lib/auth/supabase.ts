@@ -1,6 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
-import type { SupabaseClient, User } from '@supabase/supabase-js';
-import { appUrl, supabaseAuthConfig } from '@/lib/config';
+import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
+import { appUrl, storageConfig, supabaseAuthConfig } from '@/lib/config';
 import { parseCookies, serializeCookie } from '@/lib/cookies';
 
 /**
@@ -108,3 +108,11 @@ export function withAuthCookies(res: Response, auth: AuthContext | null, extra: 
 
 /** Cheap "might be signed in" check for the proxy and layouts. The real check is requireSession (getUser). */
 export const hasAuthCookie = (names: string[]) => names.some((n) => n === authCookieName() || n.startsWith(`${authCookieName()}.`));
+
+/** Removes the sign-in account itself (needs the service key). Called after the person's data is erased. */
+export async function adminDeleteUser(id: string): Promise<void> {
+  const { supabaseUrl, serviceKey } = storageConfig();
+  if (!supabaseUrl || !serviceKey) throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are needed to delete an account.');
+  const { error } = await createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }).auth.admin.deleteUser(id);
+  if (error) throw new Error(`Could not delete the sign-in account: ${error.message}`);
+}
