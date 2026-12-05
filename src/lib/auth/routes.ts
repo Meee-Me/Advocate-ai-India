@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { appUrl } from '@/lib/config';
+import { appUrl, approvalRequired } from '@/lib/config';
 import { getDb } from '@/lib/db';
-import { ensureAdvocate, getAdvocate, touchLastLogin } from '@/lib/db/repos/advocates';
+import { ensureAdvocate, getAdvocate, recordEnrolment, touchLastLogin } from '@/lib/db/repos/advocates';
 import { officeOf } from '@/lib/db/repos/office';
 import { HttpError, json, readBody } from '@/lib/http';
 import { assertSameOrigin, requireSession } from './guard';
@@ -61,7 +61,9 @@ export async function register(req: Request): Promise<Response> {
   if (error) throw failure(error);
   // A session exists only if the project has "Confirm email" switched off.
   if (data.session && data.user) {
-    await ensureAdvocate(await getDb(), toAuthUser(data.user));
+    const db = await getDb();
+    await ensureAdvocate(db, toAuthUser(data.user));
+    await recordEnrolment(db, data.user.id, { barCouncil: b.barCouncil, enrolmentNumber: b.enrolmentNumber, enrolmentYear: b.enrolmentYear });
     return withAuthCookies(json({ ok: true, signedIn: true, next: '/dashboard' }), auth, [rememberCookieLine(false)]);
   }
   throw new HttpError(503, 'Sign-up is not set up correctly yet. Please contact the administrator.', 'signup_misconfigured');
@@ -105,5 +107,5 @@ export async function whoAmI(req: Request): Promise<Response> {
   const advocate = await getAdvocate(db, auth.session.aid);
   const mine = await officeOf(db, auth.session.aid);
   const owner = mine ? await getAdvocate(db, mine.ownerId) : null;
-  return withAuthCookies(json({ advocate, office: mine ? { role: 'junior', ownerName: owner?.displayName ?? '' } : null }), null, auth.setCookies);
+  return withAuthCookies(json({ advocate, pending: approvalRequired() && !advocate?.approvedAt, office: mine ? { role: 'junior', ownerName: owner?.displayName ?? '' } : null }), null, auth.setCookies);
 }

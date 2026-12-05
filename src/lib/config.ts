@@ -111,6 +111,9 @@ export function storageConfig() {
 
 const REAL_AI = ['sambanova', 'ollama', 'openrouter', 'unorouter', 'groq', 'gemini', 'sarvam', 'anthropic'];
 
+/** New accounts need the administrator's approval. Only switch off (REQUIRE_APPROVAL=off) for automated tests. */
+export const approvalRequired = () => env('REQUIRE_APPROVAL') !== 'off';
+
 export type AiProviderName = 'sambanova' | 'ollama' | 'openrouter' | 'unorouter' | 'groq' | 'gemini' | 'sarvam' | 'anthropic' | 'mock';
 
 const num = (name: string, fallback: number, min = 0, max = 1e9) => {

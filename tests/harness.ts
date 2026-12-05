@@ -1,5 +1,7 @@
 import { getDb } from '@/lib/db';
 import { ensureAdvocate } from '@/lib/db/repos/advocates';
+import { advocates } from '@/lib/db/schema';
+import { eq } from 'drizzle-orm';
 import { authCookieName } from '@/lib/auth/supabase';
 import { fakeUsers } from './fake-supabase';
 import { freshDb } from './helpers';
@@ -26,7 +28,9 @@ export async function signIn(name: string): Promise<Who> {
   const id = crypto.randomUUID();
   const email = `${name.toLowerCase().replace(/\W/g, '')}@users.advocate-ai.invalid`;
   fakeUsers.set(email, { id, email, password: 'correct-horse-9', name, confirmed: true });
-  await ensureAdvocate(await getDb(), { id, name, email });
+  const db = await getDb();
+  await ensureAdvocate(db, { id, name, email });
+  await db.update(advocates).set({ approvedAt: new Date() }).where(eq(advocates.id, id)); // test accounts are already approved
   return { id, cookie: `${authCookieName()}=${id}` };
 }
 
