@@ -95,7 +95,7 @@ export function toAuthUser(user: User): AuthUser {
   // The made-up address behind a username is never shown; "email" here is the username when there is one.
   const email = typeof meta?.username === 'string' ? meta.username : (user.email ?? '');
   const named = typeof meta?.full_name === 'string' ? meta.full_name.trim() : '';
-  return { id: user.id, email, name: named || email.split('@')[0] || 'Advocate' };
+  return { id: user.id, email, name: named || email.replace(/^@/, '').split('@')[0] || 'Advocate' };
 }
 
 /** Adds cookies and cache headers to a response. */

@@ -22,11 +22,6 @@ export async function ensureAdvocate(db: Db, user: { id: string; name: string; e
   ids.add(user.id);
 }
 
-/** Saves what the person said at sign-up, for the administrator to check. */
-export async function recordEnrolment(db: Db, id: string, v: { barCouncil: string; enrolmentNumber: string; enrolmentYear: number }): Promise<void> {
-  await db.update(advocates).set(v).where(eq(advocates.id, id));
-}
-
 // Remembers who is approved, per database connection. Only "yes" is remembered, so a new approval shows at once;
 // taking approval away reaches a running server only when it restarts, so ban the account in Supabase as well.
 const approved = new WeakMap<object, Set<string>>();

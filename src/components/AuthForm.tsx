@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, errorText } from '@/components/api';
 import { Button, Field, Input } from '@/components/ui';
 
@@ -18,6 +18,28 @@ export function AuthForm({ mode, next = '/dashboard', notice }: { mode: Mode; ne
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  // The human check (Cloudflare Turnstile) appears on sign-up only when the administrator has set it up.
+  const [siteKey, setSiteKey] = useState<string | null>(null);
+  const [token, setToken] = useState('');
+  const box = useRef<HTMLDivElement>(null);
+  type Ts = { render: (el: HTMLElement, o: object) => string; remove: (id: string) => void; reset: () => void };
+  const ts = () => (window as unknown as { turnstile?: Ts }).turnstile;
+  useEffect(() => {
+    if (mode === 'register') fetch('/api/health').then((r) => r.json()).then((h) => setSiteKey(h?.botCheckSiteKey ?? null)).catch(() => undefined);
+  }, [mode]);
+  useEffect(() => {
+    if (!siteKey || !box.current) return;
+    let id: string | undefined;
+    let gone = false;
+    const draw = () => { const t = ts(); if (!gone && t && box.current && !id) id = t.render(box.current, { sitekey: siteKey, callback: setToken, 'expired-callback': () => setToken(''), 'error-callback': () => setToken('') }); };
+    if (ts()) draw();
+    else {
+      let el = document.querySelector<HTMLScriptElement>('script[data-turnstile]');
+      if (!el) { el = document.createElement('script'); el.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; el.async = true; el.dataset.turnstile = '1'; document.head.appendChild(el); }
+      el.addEventListener('load', draw);
+    }
+    return () => { gone = true; if (id) ts()?.remove(id); };
+  }, [siteKey]);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -25,12 +47,13 @@ export function AuthForm({ mode, next = '/dashboard', notice }: { mode: Mode; ne
     const v = (k: string) => String(f.get(k) ?? '');
     const body = {
       login: { username: v('username'), password: v('password'), remember: f.get('remember') === 'on', next },
-      register: { fullName: v('fullName'), username: v('username'), password: v('password'), confirmPassword: v('confirmPassword'), acknowledged: f.get('acknowledged') === 'on', barCouncil: v('barCouncil'), enrolmentNumber: v('enrolmentNumber'), enrolmentYear: v('enrolmentYear') },
+      register: { username: v('username'), password: v('password'), confirmPassword: v('confirmPassword'), acknowledged: f.get('acknowledged') === 'on', botToken: token },
       reset: { password: v('password'), confirmPassword: v('confirmPassword') },
     }[mode];
     // The form has noValidate (so our own messages show), which also switches off the browser's "required" check,
     // so the sign-up warning is checked here. The server checks it as well.
     if (mode === 'register' && f.get('acknowledged') !== 'on') { setError('Please tick the box to confirm you understand.'); return; }
+    if (mode === 'register' && siteKey && !token) { setError('Please complete the human check.'); return; }
     setBusy(true);
     setError(null);
     try {
@@ -39,6 +62,7 @@ export function AuthForm({ mode, next = '/dashboard', notice }: { mode: Mode; ne
       else window.location.assign('/dashboard');
     } catch (err) {
       setError(errorText(err));
+      if (mode === 'register' && siteKey) { setToken(''); ts()?.reset(); } // a check can be used once
     } finally {
       setBusy(false);
     }
@@ -75,15 +99,6 @@ export function AuthForm({ mode, next = '/dashboard', notice }: { mode: Mode; ne
           <p role="status" className="mt-5 rounded-lg border border-line bg-brass-soft px-3 py-3 text-sm">{done}</p>
         ) : (
           <form onSubmit={submit} className="mt-5 space-y-4" noValidate>
-            {mode === 'register' && <Field label="Full name"><Input name="fullName" autoComplete="name" required /></Field>}
-            {mode === 'register' && (
-              <>
-                <Field label="State Bar Council" hint="For example, Bar Council of Kerala."><Input name="barCouncil" autoComplete="off" required /></Field>
-                <Field label="Enrolment number" hint="As on your Bar Council enrolment certificate, for example K/1234/2015."><Input name="enrolmentNumber" autoComplete="off" autoCapitalize="characters" spellCheck={false} required /></Field>
-                <Field label="Year of enrolment"><Input name="enrolmentYear" inputMode="numeric" autoComplete="off" placeholder="2015" required /></Field>
-                <p className="rounded-lg border border-line bg-paper px-3 py-2 text-xs text-muted">The administrator checks these details against the Bar Council&apos;s records before your account can be used. This is how we keep the app for enrolled advocates.</p>
-              </>
-            )}
             {mode !== 'reset' && <Field label="Username" hint={mode === 'register' ? 'Start with @, then 4 to 99 letters, numbers, dots, dashes or underscores. You will use it to sign in.' : undefined}><Input name="username" placeholder="@yourname" autoComplete="username" autoCapitalize="none" spellCheck={false} required /></Field>}
             {(
               <Field label={mode === 'reset' ? 'New password' : 'Password'} hint={pw ? 'At least 10 characters, with a letter and a number.' : undefined}>
@@ -102,6 +117,7 @@ export function AuthForm({ mode, next = '/dashboard', notice }: { mode: Mode; ne
                 </label>
               </>
             )}
+            {mode === 'register' && siteKey && <div ref={box} className="min-h-[65px]" />}
             {mode === 'login' && <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" name="remember" className="size-4" /> Keep me signed in on this device</label>}
             {error && <p role="alert" className="rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
             <Button type="submit" disabled={busy} className="w-full">{busy ? 'Please wait…' : c.button}</Button>
