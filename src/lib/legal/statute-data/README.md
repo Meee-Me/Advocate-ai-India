@@ -1,2 +1,3 @@
-Official provision headings, one entry per Act, in `index.json` (empty until official text is added).
-Build an entry with `node scripts/build-statute.mjs` (see the top of that file). Use text from indiacode.nic.in, never a third-party copy.
+Official section headings, one entry per Act, in `index.json`.
+Rebuild with `python3 scripts/fetch-india-code.py` (reads indiacode.gov.in, the official database, and stops if an Act looks incomplete).
+To add an Act, add its India Code `act_id` to the table at the top of that script. The Constitution is not loaded: India Code holds it only as a PDF, whose layout `scripts/build-statute.mjs` does not read reliably.
