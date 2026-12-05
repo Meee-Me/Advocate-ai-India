@@ -21,6 +21,7 @@ export function AuthForm({ mode, next = '/dashboard', notice }: { mode: Mode; ne
   // The human check (Cloudflare Turnstile) appears on sign-up only when the administrator has set it up.
   const [siteKey, setSiteKey] = useState<string | null>(null);
   const [token, setToken] = useState('');
+  const [checkNote, setCheckNote] = useState('Loading the human check…');
   const box = useRef<HTMLDivElement>(null);
   type Ts = { render: (el: HTMLElement, o: object) => string; remove: (id: string) => void; reset: () => void };
   const ts = () => (window as unknown as { turnstile?: Ts }).turnstile;
@@ -31,12 +32,13 @@ export function AuthForm({ mode, next = '/dashboard', notice }: { mode: Mode; ne
     if (!siteKey || !box.current) return;
     let id: string | undefined;
     let gone = false;
-    const draw = () => { const t = ts(); if (!gone && t && box.current && !id) id = t.render(box.current, { sitekey: siteKey, callback: setToken, 'expired-callback': () => setToken(''), 'error-callback': () => setToken('') }); };
+    const draw = () => { const t = ts(); if (!gone && t && box.current && !id) id = t.render(box.current, { sitekey: siteKey, callback: (t: string) => { setToken(t); setCheckNote(''); }, 'expired-callback': () => { setToken(''); setCheckNote('The human check expired. Please do it again.'); }, 'error-callback': (code?: string) => { setToken(''); setCheckNote(`The human check could not run${code ? ` (error ${code})` : ''}. Turn off any ad blocker, or try another browser. If it keeps failing, tell the administrator.`); return true; } }); };
     if (ts()) draw();
     else {
       let el = document.querySelector<HTMLScriptElement>('script[data-turnstile]');
       if (!el) { el = document.createElement('script'); el.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; el.async = true; el.dataset.turnstile = '1'; document.head.appendChild(el); }
       el.addEventListener('load', draw);
+      el.addEventListener('error', () => setCheckNote('The human check could not be loaded from Cloudflare. Turn off any ad blocker, or try another browser.'));
     }
     return () => { gone = true; if (id) ts()?.remove(id); };
   }, [siteKey]);
@@ -117,7 +119,7 @@ export function AuthForm({ mode, next = '/dashboard', notice }: { mode: Mode; ne
                 </label>
               </>
             )}
-            {mode === 'register' && siteKey && <div ref={box} className="min-h-[65px]" />}
+            {mode === 'register' && siteKey && <><div ref={box} className="min-h-[65px]" />{checkNote && !token && <p role="status" className="text-sm text-muted">{checkNote}</p>}</>}
             {mode === 'login' && <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" name="remember" className="size-4" /> Keep me signed in on this device</label>}
             {error && <p role="alert" className="rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
             <Button type="submit" disabled={busy} className="w-full">{busy ? 'Please wait…' : c.button}</Button>
