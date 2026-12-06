@@ -27,7 +27,23 @@ html { background: var(--color-paper); color: var(--color-ink); }
 body { font-family: var(--font-sans); min-height: 100dvh; -webkit-text-size-adjust: 100%; font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
 h1, h2, h3 { font-family: var(--font-sans); letter-spacing: -0.02em; font-weight: 650; }
 :focus-visible { outline: 2px solid var(--color-brass); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation-duration: .01ms !important; } }
+html { scroll-behavior: smooth; }
+a, button, input, select, textarea { transition: background-color .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease, opacity .15s ease; }
+
+/* Motion answers something the person did: a page opening, a menu or dialog appearing. Nothing moves on its own. */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slide-in { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes pop { from { opacity: 0; transform: translateY(-6px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes sheet { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+.anim-page { animation: rise .24s cubic-bezier(.2,.7,.2,1) both; }
+.anim-fade { animation: fade .2s ease both; }
+.anim-drawer { animation: slide-in .26s cubic-bezier(.2,.7,.2,1) both; }
+.anim-pop { animation: pop .16s ease-out both; transform-origin: top right; }
+.anim-sheet { animation: sheet .24s cubic-bezier(.2,.7,.2,1) both; }
+@media print { .anim-page, .anim-fade, .anim-drawer, .anim-pop, .anim-sheet { animation: none; } }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation-duration: .01ms !important; scroll-behavior: auto !important; } }
 ::selection { background: var(--color-brass-soft); }
 
 /* The court sheet: AI answers sit on ruled paper with a double red margin rule, like Indian court paper. */

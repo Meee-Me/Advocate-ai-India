@@ -135,7 +135,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Icon name="bell" className="size-5" />{!!notifs.data?.unread && <span className="absolute right-0.5 top-0.5 min-w-4 rounded-full bg-danger px-1 text-[10px] font-bold text-white">{notifs.data.unread}</span>}
             </button>
             {bell && (
-              <div className="absolute right-0 top-12 z-40 w-[min(22rem,calc(100vw-1.5rem))] rounded-xl border border-line bg-card p-3 shadow-xl">
+              <div className="anim-pop absolute right-0 top-12 z-40 w-[min(22rem,calc(100vw-1.5rem))] rounded-xl border border-line bg-card p-3 shadow-xl">
                 <div className="mb-2 flex items-center justify-between"><p className="font-serif font-bold">Reminders</p>
                   {!!notifs.data?.unread && <button className="text-xs text-navy-soft underline" onClick={markAll}>Mark all read</button>}</div>
                 {notifs.data?.items.length ? (
@@ -163,8 +163,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {open && (
           <div className="fixed inset-0 z-50 md:hidden" onClick={() => setOpen(false)}>
-            <div className="absolute inset-0 bg-ink/50" />
-            <div className="absolute inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto bg-card p-4" onClick={(e) => e.stopPropagation()}>
+            <div className="anim-fade absolute inset-0 bg-ink/50" />
+            <div className="anim-drawer absolute inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto bg-card p-4" onClick={(e) => e.stopPropagation()}>
               <div className="mb-4 flex items-center justify-between"><span className="text-lg font-bold text-ink">⚖ Advocate AI</span>
                 <button className="p-2 text-ink" aria-label="Close menu" onClick={() => setOpen(false)}>✕</button></div>
               {nav}
@@ -173,7 +173,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
 
         <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 sm:px-8 sm:py-10 md:pb-10">
-          {children}
+          <div key={path} className="anim-page">{children}</div>
           <div className="no-print mt-10"><Disclaimer /></div>
         </main>
 
