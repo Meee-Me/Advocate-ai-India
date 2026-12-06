@@ -111,6 +111,7 @@ export const chatInput = z.object({
   conversationId: z.string().uuid().optional(),
   message: text(20000).min(1, 'Write a question first.'),
   caseId: optUuid,
+  judge: z.boolean().optional(),
 });
 export const researchInput = z.object({
   ...consentFields,

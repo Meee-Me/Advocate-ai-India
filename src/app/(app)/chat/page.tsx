@@ -22,6 +22,7 @@ function Inner() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [showList, setShowList] = useState(false);
+  const [judge, setJudge] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [msgs]);
 
@@ -38,7 +39,7 @@ function Inner() {
     setBusy(true); setErr(null); setInput('');
     setMsgs((m) => [...m, { role: 'user', content: text }, { role: 'assistant', content: '' }]);
     try {
-      await postStream('/api/chat', { message: text, conversationId: active ?? undefined, caseId: active ? undefined : caseId, ...c }, ({ event, data }) => {
+      await postStream('/api/chat', { message: text, conversationId: active ?? undefined, caseId: active ? undefined : caseId, judge, ...c }, ({ event, data }) => {
         if (event === 'meta') setActive(data.conversationId);
         if (event === 'delta') setMsgs((m) => m.map((x, i) => (i === m.length - 1 ? { ...x, content: x.content + data.text } : x)));
         if (event === 'done') setMsgs((m) => m.map((x, i) => (i === m.length - 1 ? { ...x, id: data.messageId, content: data.text, flags: data.flags } : x)));
@@ -85,6 +86,8 @@ function Inner() {
           <div ref={end} />
         </div>
         {err && <div className="mb-2"><Alert>{err}</Alert></div>}
+        <label className="mb-1 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1 size-4" checked={judge} onChange={(e) => setJudge(e.target.checked)} />
+          <span><strong>Judge's view.</strong> Reason like a neutral judge: issues, both sides, a provisional view. Not a ruling.</span></label>
         <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="sticky bottom-0 -mx-3 flex gap-2 border-t border-line bg-paper px-3 py-3 sm:mx-0 sm:px-0">
           <Textarea rows={2} className="min-h-12 flex-1" value={input} maxLength={20000} placeholder="Ask about Indian law, or paste facts…" aria-label="Your question" disabled={busy}
             onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(input); } }} />

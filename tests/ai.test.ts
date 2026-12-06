@@ -339,3 +339,14 @@ describe('cloud AI consent is enforced by the server', () => {
     expect(r.data.ok).toBe(true);
   });
 });
+
+describe('judge mode prompt', () => {
+  it('asks for a neutral, provisional view and keeps the authority rules', async () => {
+    const { systemPrompt } = await import('@/lib/ai/prompts');
+    const p = systemPrompt('judge');
+    expect(p).toContain('Provisional view');
+    expect(p).toContain('not a ruling');
+    expect(p).toContain('Never invent or "reconstruct" a case');
+    expect(systemPrompt('chat')).not.toContain('Provisional view');
+  });
+});
