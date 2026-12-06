@@ -46,7 +46,7 @@ export const POST = api(async ({ req, db, advocateId }) => {
       try {
         for await (const e of streamText({
           kind: 'chat',
-          system: systemPrompt('chat', { matter }),
+          system: systemPrompt(body.judge ? 'judge' : 'chat', { matter }),
           messages: kept.map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content })),
           effort: 'medium',
           maxTokens: 16000,
