@@ -58,3 +58,15 @@ export function verifyJudgment(j: Judgment, source: string | null): VerifiedJudg
     })),
   };
 }
+
+/** The page a quoted passage is on, read from the "--- page N ---" markers in the document text; null when it cannot be found. */
+export function pageOf(quote: string | null, text: string): number | null {
+  const flat = (s: string) => s.replace(/\s+/g, ' ').toLowerCase();
+  const q = quote ? flat(quote).trim() : '';
+  if (q.length < 8) return null;
+  const doc = flat(text);
+  const at = doc.indexOf(q);
+  if (at < 0) return null;
+  const marks = [...doc.slice(0, at).matchAll(/--- page (\d+) ---/g)];
+  return marks.length ? Number(marks[marks.length - 1][1]) : null;
+}

@@ -6,7 +6,7 @@ import { AnalysisView } from '@/components/Results';
 import { Alert, Button, Card, Field, Input, PageHeader, Select, Spinner, Textarea } from '@/components/ui';
 
 export default function Analysis() {
-  const [kind, setKind] = useState<'contract' | 'judgment' | 'summary'>('contract');
+  const [kind, setKind] = useState<'contract' | 'judgment' | 'summary' | 'dates'>('contract');
   const [text, setText] = useState('');
   const [side, setSide] = useState('');
   const [docId, setDocId] = useState('');
@@ -30,7 +30,7 @@ export default function Analysis() {
       <Card className="mb-5">
         <form onSubmit={run} className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-3">
-            <Field label="What is it?"><Select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}><option value="contract">Contract / agreement</option><option value="judgment">Judgment / order</option><option value="summary">Other document (summary)</option></Select></Field>
+            <Field label="What is it?"><Select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}><option value="contract">Contract / agreement</option><option value="judgment">Judgment / order</option><option value="summary">Other document (summary)</option><option value="dates">List of dates and events</option></Select></Field>
             <Field label="Or use an uploaded PDF"><Select value={docId} onChange={(e) => setDocId(e.target.value)}><option value="">— paste text instead —</option>{ready.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}</Select></Field>
             {kind === 'contract' && <Field label="We act for (optional)"><Input value={side} onChange={(e) => setSide(e.target.value)} placeholder="e.g. the Licensee" maxLength={200} /></Field>}
           </div>

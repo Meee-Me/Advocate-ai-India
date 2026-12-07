@@ -94,9 +94,30 @@ export function JudgmentView({ r, flags }: { r: any; flags?: Flag[] }) {
   );
 }
 
+export function DatesView({ r }: { r: any }) {
+  const hasPages = r.events.some((e: any) => e.page);
+  return (
+    <div className="space-y-4">
+      <Section title="Dates and events"><p className="mb-3 text-sm">{r.summary}</p>
+        {r.events.length ? (
+          <div className="overflow-x-auto"><table className="w-full text-left text-sm">
+            <thead><tr className="border-b border-line text-xs text-muted"><th className="py-1.5 pr-3 font-medium">Date</th><th className="py-1.5 pr-3 font-medium">What happened</th>{hasPages && <th className="py-1.5 font-medium">Page</th>}</tr></thead>
+            <tbody>{r.events.map((e: any, i: number) => (
+              <tr key={i} className="border-b border-line align-top last:border-0"><td className="whitespace-nowrap py-2 pr-3 font-semibold">{e.date}</td>
+                <td className="py-2 pr-3">{e.event}{e.quote && <span className="mt-0.5 block text-xs text-muted">&ldquo;{e.quote}&rdquo;</span>}</td>
+                {hasPages && <td className="py-2">{e.page ?? ''}</td>}</tr>))}</tbody>
+          </table></div>
+        ) : <p className="text-sm text-muted">No dated events were found.</p>}
+      </Section>
+      {!!r.notes.length && <Section title="Notes"><List items={r.notes} /></Section>}
+    </div>
+  );
+}
+
 export function AnalysisView({ kind, result, flags }: { kind: string; result: any; flags?: Flag[] }) {
   if (kind === 'contract') return <ContractView r={result} flags={flags} />;
   if (kind === 'judgment') return <JudgmentView r={result} flags={flags} />;
+  if (kind === 'dates') return <><Flags flags={flags} /><DatesView r={result} /></>;
   if (kind === 'research') return <ResearchView r={result} flags={flags ?? result.flags} />;
   return <><Flags flags={flags} /><SummaryView r={result} /></>;
 }
