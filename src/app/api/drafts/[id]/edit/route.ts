@@ -27,5 +27,6 @@ export const POST = api<{ id: string }>(async ({ req, db, advocateId, params }) 
   // Strict: a citation that is not in the advocate's own material is replaced by a placeholder, never filed.
   const guarded = guard(run.text, [draft.content, b.instruction, matter ?? ''], { inline: false, citations: citationMode(), placeholder: '[CITATION TO BE VERIFIED]' });
   const flags = guarded.flags;
+  if (b.preview) return { revised: guarded.text, flags }; // reviewed change by change on screen; saved only when the advocate accepts
   return { draft: await saveDraft(db, advocateId, draft.id, { content: guarded.text }, `Before AI edit: ${b.instruction.slice(0, 80)}`), flags };
 });

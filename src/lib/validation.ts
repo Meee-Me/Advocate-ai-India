@@ -122,7 +122,7 @@ export const researchInput = z.object({
 });
 export const analysisInput = z.object({
   ...consentFields,
-  kind: z.enum(['contract', 'judgment', 'summary']),
+  kind: z.enum(['contract', 'judgment', 'summary', 'dates']),
   text: text(700000).optional(),
   documentId: z.string().uuid().optional(),
   caseId: optUuid,
@@ -155,6 +155,7 @@ export const draftGenerate = z.object({
   docType: text(60).default('custom'),
   title: text(200).optional(),
   instructions: text(30000).min(10, 'Describe the facts and what the document should achieve.'),
+  documentId: z.string().uuid().optional(), // a reference file the draft is based on
   language: language.default('english'),
   caseId: optUuid,
 });
@@ -162,6 +163,7 @@ export const draftEdit = z.object({
   ...consentFields,
   instruction: text(4000).min(3, 'Say what to change.'),
   passage: text(30000).optional(), // restrict the change to this passage
+  preview: z.boolean().optional(), // return the revised text without saving it, so it can be reviewed change by change
 });
 export const documentInit = z.object({
   fileName: text(255).min(1),

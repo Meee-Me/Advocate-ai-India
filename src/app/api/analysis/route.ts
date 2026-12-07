@@ -2,8 +2,8 @@ import { api, badRequest, HttpError, readBody } from '@/lib/http';
 import { assertConsent } from '@/lib/ai/consent';
 import { runStructured } from '@/lib/ai/client';
 import { systemPrompt, type Task } from '@/lib/ai/prompts';
-import { contractSchema, judgmentSchema, summarySchema } from '@/lib/ai/schemas';
-import { verifyContract, verifyJudgment } from '@/lib/ai/postprocess';
+import { contractSchema, datesSchema, judgmentSchema, summarySchema } from '@/lib/ai/schemas';
+import { pageOf, verifyContract, verifyJudgment } from '@/lib/ai/postprocess';
 import { guardDeep } from '@/lib/legal/citation-guard';
 import { citationMode } from '@/lib/config';
 import { assertAiQuota, getDocumentRow, recordUsage, saveAnalysis } from '@/lib/db/repos/work';
@@ -16,6 +16,7 @@ const INSTRUCTION = {
   contract: (side?: string | null) => `Review this contract.${side ? ` We act for: ${side}.` : ''}`,
   judgment: () => 'Analyse this judgment or order.',
   summary: () => 'Summarise this document.',
+  dates: () => 'List every dated event in this document in date order.',
 };
 
 /**
@@ -56,6 +57,11 @@ export const POST = api(async ({ req, db, advocateId }) => {
   } else if (b.kind === 'judgment') {
     const run = await runStructured(input, judgmentSchema);
     model = run.model; result = verifyJudgment(run.data, text);
+    await recordUsage(db, advocateId, b.kind, run.model, run.inputTokens, run.outputTokens, run.requests);
+  } else if (b.kind === 'dates') {
+    const run = await runStructured(input, datesSchema);
+    model = run.model;
+    result = { ...run.data, events: run.data.events.map((e) => ({ ...e, page: pageOf(e.quote, text) })) };
     await recordUsage(db, advocateId, b.kind, run.model, run.inputTokens, run.outputTokens, run.requests);
   } else {
     const run = await runStructured(input, summarySchema);

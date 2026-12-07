@@ -15,8 +15,8 @@ export interface PdfInfo { pages: number; text: string }
 export async function readPdf(bytes: Uint8Array): Promise<PdfInfo> {
   const pdf = await getDocumentProxy(new Uint8Array(bytes)); // copy: pdf.js takes ownership of the buffer
   try {
-    const { totalPages, text } = await extractText(pdf, { mergePages: true });
-    const merged = (Array.isArray(text) ? text.join('\n') : text).replace(/\u0000/g, '').replace(/[ \t]+\n/g, '\n').trim();
+    const { totalPages, text } = await extractText(pdf, { mergePages: false });
+    const merged = (Array.isArray(text) ? text.map((t, i) => `--- page ${i + 1} ---\n${t}`).join('\n') : text).replace(/\u0000/g, '').replace(/[ \t]+\n/g, '\n').trim();
     return { pages: totalPages, text: merged.slice(0, MAX_TEXT_CHARS) };
   } finally {
     await (pdf as unknown as { destroy?: () => Promise<void> }).destroy?.();

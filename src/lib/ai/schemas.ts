@@ -102,3 +102,9 @@ export const causeListSchema = z.object({
     purpose: s,
   })),
 });
+
+export const datesSchema = z.object({
+  summary: s,
+  events: z.array(z.object({ date: s, event: s, quote: z.string().nullable() })),
+  notes: z.array(s),
+});

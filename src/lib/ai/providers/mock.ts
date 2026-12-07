@@ -48,6 +48,11 @@ const FIXTURES: Record<string, unknown> = {
     key_quotes: [{ quote: 'justice delayed is justice denied', paragraph: '5' }, { quote: 'a sentence that never appears in the judgment', paragraph: '6' }],
     practical_takeaways: [], limitations: [],
   },
+  dates: {
+    summary: 'Two dated events.',
+    events: [{ date: '5 March 2024', event: 'The impugned order was passed.', quote: 'the impugned order dated 5 March 2024' }, { date: '1 June 2024', event: 'An event with a quote that is not in the document.', quote: 'a passage that never appears anywhere' }],
+    notes: [],
+  },
   translation: { translation: '[mock translation]', glossary: [], warnings: [] },
 };
 
